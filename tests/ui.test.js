@@ -234,6 +234,31 @@ async function main() {
   fire($('#setListenGap'), 'input');
   ok('듣기 간격 변경', window.Store.settings().listenGap === 2500);
 
+  // 암기 화면 위 '학습 설정' — 설정 탭과 같은 값을 공유
+  click($$('.tab').find(t => t.dataset.view === 'review'));
+  const qs = sel => $('#rvQuick ' + sel);
+  ok('암기 화면에 학습 설정 패널', !!$('#rvQuick') && $('#view-review').firstElementChild === $('#rvQuick'));
+  ok('설정 탭 값이 패널에 반영', qs('[data-setting="fastMs"]').value === '3000' &&
+     qs('[data-setting-val="fastMs"]').textContent === '3.0초' && /즉답 3\.0초 · 6회/.test($('#qsSummary').textContent),
+     $('#qsSummary').textContent);
+  qs('[data-setting="ttsRate"]').value = '0.7';
+  fire(qs('[data-setting="ttsRate"]'), 'input');
+  ok('패널에서 발음 속도 변경 → 저장 + 설정 탭 동기화', window.Store.settings().ttsRate === 0.7 &&
+     $('#setRate').value === '0.7' && $('#setRateVal').textContent === '0.7x' && /발음 0\.7x/.test($('#qsSummary').textContent));
+  qs('[data-setting="fastMs"]').value = '2500';
+  fire(qs('[data-setting="fastMs"]'), 'input');
+  ok('패널에서 즉답 기준 변경 → 설명 문구도 갱신', window.Store.settings().fastMs === 2500 &&
+     $('#descFastSec').textContent === '2.5' && $('#setFastMsVal').textContent === '2.5초');
+  qs('[data-setting="listenExample"]').checked = false;
+  fire(qs('[data-setting="listenExample"]'), 'change');
+  ok('패널에서 예문 포함 끄기', window.Store.settings().listenExample === false && $('#setListenEx').checked === false);
+  click($$('.mode-btn').find(b => b.dataset.mode === 'flash'));
+  qs('[data-setting="listenGap"]').value = '3000';
+  fire(qs('[data-setting="listenGap"]'), 'input');
+  ok('학습 도중에도 패널 사용 가능', !$('#reviewSession').hidden && window.Store.settings().listenGap === 3000);
+  click($('#btnEndReview'));
+  click($$('.tab').find(t => t.dataset.view === 'settings'));
+
   // 나이트 모드
   const root = doc.documentElement;
   ok('나이트 모드 기본값은 자동', !root.hasAttribute('data-theme') &&

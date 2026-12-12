@@ -15,7 +15,7 @@
     if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
   } catch (e) {}
 </script>
-<link rel="stylesheet" href="css/styles.css?v=23">
+<link rel="stylesheet" href="css/styles.css?v=24">
 </head>
 <body>
 
@@ -99,6 +99,49 @@
 
   <!-- ===================== 암기 ===================== -->
   <section id="view-review" class="view">
+
+    <!-- 암기 화면 맨 위에서 바로 바꾸는 학습 설정 (설정 탭과 같은 값을 공유) -->
+    <details id="rvQuick" class="quick-set">
+      <summary>
+        <span class="qs-title">⚙ 학습 설정</span>
+        <span id="qsSummary" class="qs-summary"></span>
+      </summary>
+      <div class="qs-body">
+        <div class="setting-row">
+          <span>즉답 기준 시간</span>
+          <span class="setting-ctl">
+            <input type="range" min="1000" max="6000" step="500" data-setting="fastMs" aria-label="즉답 기준 시간">
+            <b data-setting-val="fastMs"></b>
+          </span>
+        </div>
+        <div class="setting-row">
+          <span>뒤로 미룰 연속 성공</span>
+          <span class="setting-ctl">
+            <input type="range" min="2" max="8" step="1" data-setting="targetStreak" aria-label="뒤로 미룰 연속 성공 횟수">
+            <b data-setting-val="targetStreak"></b>
+          </span>
+        </div>
+        <div class="setting-row">
+          <span>발음 속도</span>
+          <span class="setting-ctl">
+            <input type="range" min="0.5" max="1.2" step="0.1" data-setting="ttsRate" aria-label="발음 속도">
+            <b data-setting-val="ttsRate"></b>
+          </span>
+        </div>
+        <div class="setting-row">
+          <span>연속 듣기 카드 간격</span>
+          <span class="setting-ctl">
+            <input type="range" min="500" max="4000" step="250" data-setting="listenGap" aria-label="연속 듣기 카드 간격">
+            <b data-setting-val="listenGap"></b>
+          </span>
+        </div>
+        <label class="setting-row toggle-row">
+          <span>연속 듣기에 예문 포함</span>
+          <input type="checkbox" class="switch" data-setting="listenExample">
+        </label>
+        <p class="hint">설정 탭과 같은 값입니다. 학습 도중에 바꿔도 다음 카드부터 바로 적용돼요.</p>
+      </div>
+    </details>
 
     <div id="reviewIntro" class="review-intro">
       <h2 class="view-title">단어 암기하기</h2>
@@ -185,15 +228,15 @@
       <div class="setting-row">
         <span>즉답 기준 시간</span>
         <span class="setting-ctl">
-          <input id="setFastMs" type="range" min="1000" max="6000" step="500">
-          <b id="setFastMsVal">2.0초</b>
+          <input id="setFastMs" data-setting="fastMs" type="range" min="1000" max="6000" step="500">
+          <b id="setFastMsVal" data-setting-val="fastMs">2.0초</b>
         </span>
       </div>
       <div class="setting-row">
         <span>뒤로 미룰 연속 성공 횟수</span>
         <span class="setting-ctl">
-          <input id="setStreak" type="range" min="2" max="8" step="1">
-          <b id="setStreakVal">4회</b>
+          <input id="setStreak" data-setting="targetStreak" type="range" min="2" max="8" step="1">
+          <b id="setStreakVal" data-setting-val="targetStreak">4회</b>
         </span>
       </div>
     </div>
@@ -211,20 +254,20 @@
       <div class="setting-row">
         <span>발음 속도</span>
         <span class="setting-ctl">
-          <input id="setRate" type="range" min="0.5" max="1.2" step="0.1">
-          <b id="setRateVal">0.9x</b>
+          <input id="setRate" data-setting="ttsRate" type="range" min="0.5" max="1.2" step="0.1">
+          <b id="setRateVal" data-setting-val="ttsRate">0.9x</b>
         </span>
       </div>
       <div class="setting-row">
         <span>연속 듣기 카드 간격</span>
         <span class="setting-ctl">
-          <input id="setListenGap" type="range" min="500" max="4000" step="250">
-          <b id="setListenGapVal">1.5초</b>
+          <input id="setListenGap" data-setting="listenGap" type="range" min="500" max="4000" step="250">
+          <b id="setListenGapVal" data-setting-val="listenGap">1.5초</b>
         </span>
       </div>
       <label class="setting-row toggle-row">
         <span>연속 듣기에 예문 포함</span>
-        <input id="setListenEx" type="checkbox" class="switch">
+        <input id="setListenEx" data-setting="listenExample" type="checkbox" class="switch">
       </label>
     </div>
 
@@ -350,10 +393,10 @@
   <button class="tab" data-view="settings"><span class="tab-icon">⚙</span><span>설정</span></button>
 </nav>
 
-<script src="js/store.js?v=23"></script>
-<script src="js/api.js?v=23"></script>
-<script src="js/review.js?v=23"></script>
-<script src="js/sync.js?v=23"></script>
-<script src="js/app.js?v=23"></script>
+<script src="js/store.js?v=24"></script>
+<script src="js/api.js?v=24"></script>
+<script src="js/review.js?v=24"></script>
+<script src="js/sync.js?v=24"></script>
+<script src="js/app.js?v=24"></script>
 </body>
 </html>

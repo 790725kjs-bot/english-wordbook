@@ -420,6 +420,30 @@ body {
   border-radius: 12px; padding: 13px; margin: 0 0 16px;
 }
 
+/* 암기 화면 위쪽 '학습 설정' 접이식 패널 */
+.quick-set {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); margin-bottom: 12px;
+}
+.quick-set > summary {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 14px; cursor: pointer; list-style: none;
+  min-height: 44px; user-select: none;
+}
+.quick-set > summary::-webkit-details-marker { display: none; }
+.quick-set > summary::after {
+  content: '▾'; margin-left: auto; color: var(--text-3); font-size: 14px;
+  transition: transform .15s;
+}
+.quick-set[open] > summary::after { transform: rotate(180deg); }
+.qs-title { font-weight: 700; font-size: 14.5px; white-space: nowrap; }
+.qs-summary {
+  font-size: 12.5px; color: var(--text-3); min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.qs-body { padding: 0 14px 10px; border-top: 1px solid var(--border); }
+.qs-body .hint { margin: 6px 0 0; }
+
 .review-session:not([hidden]) { display: flex; flex-direction: column; min-height: 100%; }
 .review-topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .session-counter { font-size: 13px; color: var(--text-3); font-weight: 600; }

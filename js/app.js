@@ -863,6 +863,7 @@
     $('#rvMastered').textContent = s.mastered;
     $('#descFastSec').textContent = (c.fastMs / 1000).toFixed(c.fastMs % 1000 ? 1 : 0);
     $('#descStreak').textContent = c.target;
+    syncSettingControls();
     $('#reviewNoWords').hidden = s.total > 0;
     $$('.mode-btn').forEach(function (b) { b.disabled = s.total === 0; });
   }
@@ -1279,18 +1280,51 @@
     var s = Store.settings();
     var ver = $('#appVersion');
     if (ver) ver.textContent = 'v' + appVersion();
-    $('#setFastMs').value = s.fastMs;
-    $('#setFastMsVal').textContent = (s.fastMs / 1000).toFixed(1) + '초';
-    $('#setStreak').value = s.targetStreak;
-    $('#setStreakVal').textContent = s.targetStreak + '회';
     $('#setAutoTrans').checked = !!s.autoTranslate;
     $('#setExTrans').checked = !!s.exampleTranslate;
     $('#setAutoFill').checked = !!s.autoFill;
-    $('#setRate').value = s.ttsRate;
-    $('#setRateVal').textContent = Number(s.ttsRate).toFixed(1) + 'x';
-    $('#setListenGap').value = s.listenGap;
-    $('#setListenGapVal').textContent = (s.listenGap / 1000).toFixed(1) + '초';
-    $('#setListenEx').checked = !!s.listenExample;
+    syncSettingControls();
+  }
+
+  /* 같은 설정을 여러 곳(설정 탭, 암기 화면 위 '학습 설정')에서 바꿀 수 있다.
+     data-setting="키" 가 붙은 입력칸과 data-setting-val="키" 가 붙은 표시는
+     모두 이 함수 하나로 같은 값을 보여 준다. */
+  var SETTING_FMT = {
+    fastMs: function (v) { return (v / 1000).toFixed(1) + '초'; },
+    targetStreak: function (v) { return v + '회'; },
+    ttsRate: function (v) { return Number(v).toFixed(1) + 'x'; },
+    listenGap: function (v) { return (v / 1000).toFixed(1) + '초'; }
+  };
+
+  function syncSettingControls() {
+    var s = Store.settings();
+    $$('[data-setting]').forEach(function (el) {
+      var k = el.dataset.setting;
+      if (el.type === 'checkbox') el.checked = !!s[k];
+      else el.value = s[k];
+    });
+    $$('[data-setting-val]').forEach(function (el) {
+      var k = el.dataset.settingVal;
+      el.textContent = SETTING_FMT[k] ? SETTING_FMT[k](s[k]) : s[k];
+    });
+    var sum = $('#qsSummary');
+    if (sum) {
+      sum.textContent = '즉답 ' + SETTING_FMT.fastMs(s.fastMs) + ' · ' + s.targetStreak + '회 · 발음 ' +
+        SETTING_FMT.ttsRate(s.ttsRate) + ' · 간격 ' + SETTING_FMT.listenGap(s.listenGap);
+    }
+    // 암기 화면 설명 문구도 함께
+    var c = Review.conf();
+    $('#descFastSec').textContent = (c.fastMs / 1000).toFixed(c.fastMs % 1000 ? 1 : 0);
+    $('#descStreak').textContent = c.target;
+    var fd = $('.mode-btn[data-mode="flash"] .mode-desc');
+    if (fd) fd.textContent = $('#descFastSec').textContent + '초 즉답 훈련';
+  }
+
+  function onSettingControl(e) {
+    var el = e.target;
+    if (!el || !el.dataset || !el.dataset.setting) return;
+    Store.setSetting(el.dataset.setting, el.type === 'checkbox' ? el.checked : Number(el.value));
+    syncSettingControls();
   }
 
   function download(filename, text, mime) {
@@ -1740,7 +1774,8 @@
     /* 키보드 단축키 */
     document.addEventListener('keydown', function (e) {
       if (currentView !== 'review' || $('#reviewSession').hidden) return;
-      if (e.target.isContentEditable || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+      // 입력칸·'학습 설정' 패널을 조작할 때는 학습 단축키(스페이스 등)가 끼어들지 않게
+      if (e.target.isContentEditable || /INPUT|TEXTAREA|SUMMARY/.test(e.target.tagName)) return;
       if (rv.mode === 'flash') {
         if (e.code === 'Space' || e.key === 'Enter') { e.preventDefault(); rv.revealed ? gradeCard('good') : reveal(); }
         else if (e.key === '1') gradeCard('again');
@@ -1757,15 +1792,9 @@
       }
     });
 
-    /* 설정 */
-    $('#setFastMs').addEventListener('input', function () {
-      Store.setSetting('fastMs', Number(this.value));
-      $('#setFastMsVal').textContent = (this.value / 1000).toFixed(1) + '초';
-    });
-    $('#setStreak').addEventListener('input', function () {
-      Store.setSetting('targetStreak', Number(this.value));
-      $('#setStreakVal').textContent = this.value + '회';
-    });
+    /* 설정 — 암기 규칙·발음·연속 듣기는 설정 탭과 암기 화면 '학습 설정' 어디서 바꿔도 같은 값 */
+    document.addEventListener('input', onSettingControl);
+    document.addEventListener('change', onSettingControl);
     $('#setAutoTrans').addEventListener('change', function () {
       Store.setSetting('autoTranslate', this.checked);
     });
@@ -1775,17 +1804,6 @@
     $('#setAutoFill').addEventListener('change', function () {
       Store.setSetting('autoFill', this.checked);
       if (this.checked) startFill(false);
-    });
-    $('#setRate').addEventListener('input', function () {
-      Store.setSetting('ttsRate', Number(this.value));
-      $('#setRateVal').textContent = Number(this.value).toFixed(1) + 'x';
-    });
-    $('#setListenGap').addEventListener('input', function () {
-      Store.setSetting('listenGap', Number(this.value));
-      $('#setListenGapVal').textContent = (this.value / 1000).toFixed(1) + '초';
-    });
-    $('#setListenEx').addEventListener('change', function () {
-      Store.setSetting('listenExample', this.checked);
     });
 
     $('#btnExport').addEventListener('click', function () {
