@@ -226,6 +226,24 @@ async function main() {
     ok('저장된 해석은 다시 번역하지 않음', asked.filter(t => t === exEn).length === 1 && !!$('#rvStage .listen-ex-ko'), asked.slice(n));
   }
   window.Api.translate = realTranslate;
+
+  // 사전에 발음기호·예문이 없는 단어는 안내 문구 (modularization 같은 경우)
+  const realFetchPh2 = window.Api.fetchPhonetic;
+  window.Api.fetchPhonetic = () => Promise.resolve('');
+  window.Store.favorites().forEach(w => {
+    w.phonetic = ''; w.examples = []; w.exTried = true;
+    (w.meanings || []).forEach(m => m.defs.forEach(d => { delete d.example; }));
+  });
+  let note = null;
+  for (let i = 0; i < 10 && !note; i++) {
+    click($('[data-act="listen-next"]'));
+    await sleep(10);
+    note = $('#rvStage .listen-note');
+  }
+  ok('연속 듣기: 발음기호·예문 없는 단어 안내', !!note && note.textContent.indexOf('발음기호·예문이 없는 단어') !== -1,
+     note && note.textContent);
+  ok('안내가 있을 때 예문 칸은 비어 있음', !$('#rvStage .listen-ex'));
+  window.Api.fetchPhonetic = realFetchPh2;
   click($('#btnEndReview'));
   ok('세션 종료', $('#reviewSession').hidden);
   ok('타이머 다시 표시', $('.timer-wrap').hidden === false);

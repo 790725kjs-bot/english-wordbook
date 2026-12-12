@@ -998,16 +998,26 @@
    * 그 자리에서 받아 와 저장하고, 아직 같은 카드를 보고 있으면 바로 채운다.
    */
   var phoneticTried = {};   // 이번 실행 중 이미 시도한 단어 (사전에 없는 단어를 거듭 묻지 않게)
+  var phoneticNone = {};    // 사전에 물어봤지만 발음기호가 없던 단어
   function ensureCardPhonetic(w) {
     if (!w || w.phonetic || !navigator.onLine || phoneticTried[w.word]) return;
     phoneticTried[w.word] = true;
     Api.fetchPhonetic(w.word).then(function (ipa) {
-      if (!ipa) return;
-      if (!w.phonetic) { w.phonetic = ipa; Store.save(); }
+      if (ipa) { if (!w.phonetic) { w.phonetic = ipa; Store.save(); } }
+      else phoneticNone[w.word] = true;
       var showing = rv.mode === 'listen' ? rv.listenList[rv.listenIdx] : rv.word;
+      if (showing !== w || $('#reviewSession').hidden) return;
+      if (rv.mode === 'listen') { renderListen(); return; }
       var el = $('#rvStage .card-phonetic');
-      if (el && showing === w && !$('#reviewSession').hidden) el.textContent = Api.prettyIPA(w.phonetic);
+      if (el) el.innerHTML = phoneticHtml(w);
     }).catch(function () { phoneticTried[w.word] = false; });
+  }
+
+  /** 카드의 발음기호 자리. 사전에 없다고 확인된 단어는 안내 문구를 보여 준다 */
+  function phoneticHtml(w) {
+    if (w.phonetic) return esc(Api.prettyIPA(w.phonetic));
+    if (phoneticNone[w.word]) return '<span class="no-data-note">ⓘ 사전에 발음기호가 없는 단어예요</span>';
+    return '';
   }
 
   /* -------- 모드: 플래시카드 -------- */
@@ -1016,7 +1026,7 @@
     h += '<h2 class="card-word">' + esc(w.word) + '</h2>';
     h += '<button class="icon-btn speak" data-act="speak" data-text="' + esc(w.word) +
          '" data-audio="' + esc(w.audio || '') + '">🔊</button></div>';
-    h += '<div class="card-phonetic">' + esc(Api.prettyIPA(w.phonetic || '')) + '</div>';
+    h += '<div class="card-phonetic">' + phoneticHtml(w) + '</div>';
     h += '<div class="streak-row">' + streakLine(w) + '</div>';
     h += '<div class="card-answer" id="flashAnswer" hidden></div></div>';
     h += '<div class="review-actions"><button class="btn btn-primary btn-lg" data-act="reveal">뜻 보기</button></div>';
@@ -1053,7 +1063,7 @@
     h += '<h2 class="card-word">' + esc(w.word) + '</h2>';
     h += '<button class="icon-btn speak" data-act="speak" data-text="' + esc(w.word) +
          '" data-audio="' + esc(w.audio || '') + '">🔊</button></div>';
-    h += '<div class="card-phonetic">' + esc(Api.prettyIPA(w.phonetic || '')) + '</div>';
+    h += '<div class="card-phonetic">' + phoneticHtml(w) + '</div>';
     h += '<div class="streak-row">' + streakLine(w) + '</div></div>';
     h += '<div class="mcq-list">';
     opts.forEach(function (o, i2) {
@@ -1180,8 +1190,16 @@
       if (exKo) h += '<span class="listen-ex-ko">' + esc(exKo) + '</span>';
       h += '</div>';
     }
+    // 사전에 물어봤는데도 없는 것이 확인되면 알려 준다 (고장 난 것처럼 보이지 않게)
+    var noPh = !w.phonetic && phoneticNone[w.word];
+    var noEx = !ex && w.exTried;
+    if (noPh || noEx) {
+      h += '<div class="no-data-note listen-note">ⓘ 사전에 ' +
+           (noPh && noEx ? '발음기호·예문이' : noPh ? '발음기호가' : '예문이') + ' 없는 단어예요</div>';
+    }
     h += '</div>';
     if (ex && !exKo) fetchListenExKo(w, ex);
+    if (!ex && !w.exTried) fetchListenExamples(w);
     ensureCardPhonetic(w);
     h += '<div class="listen-controls">';
     h += '<button class="btn btn-ghost" data-act="listen-prev">◀</button>';
@@ -1207,6 +1225,17 @@
     }).catch(function () {}).then(function () { exKoTrying[ex] = false; });
   }
   var exKoTrying = {};
+
+  /** 예문을 아직 한 번도 찾아보지 않은 단어면 찾아 보고, 같은 카드면 다시 그린다 */
+  var examplesTrying = {};
+  function fetchListenExamples(w) {
+    if (!navigator.onLine || examplesTrying[w.id]) return;
+    examplesTrying[w.id] = true;
+    ensureExamples(w.id, function () {
+      examplesTrying[w.id] = false;
+      if (rv.mode === 'listen' && rv.listenList[rv.listenIdx] === w && !$('#reviewSession').hidden) renderListen();
+    });
+  }
 
   function playListen() {
     if (!rv.listenOn) return;

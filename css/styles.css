@@ -644,6 +644,9 @@ body {
 .listen-word { font-size: 30px; font-weight: 800; word-break: break-word; }
 .listen-ko { margin-top: 8px; font-size: 17px; color: var(--text-2); min-height: 24px; }
 .listen-ex { margin-top: 14px; font-size: 14.5px; color: var(--text-2); line-height: 1.5; }
+/* 사전에 발음기호·예문이 없는 단어 안내 */
+.no-data-note { font-size: 12.5px; color: var(--text-3); }
+.listen-note { margin-top: 12px; }
 .listen-ex-ko { display: block; margin-top: 4px; font-size: 13.5px; color: var(--text-3); }
 .listen-controls { display: flex; gap: 8px; align-items: center; justify-content: center; }
 .listen-controls .btn { flex: 1; }
