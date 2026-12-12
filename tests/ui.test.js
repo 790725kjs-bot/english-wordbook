@@ -189,6 +189,33 @@ async function main() {
   click($('[data-act="listen-toggle"]'));
   ok('일시정지 표시', $('[data-act="listen-toggle"]').textContent.indexOf('재생') !== -1,
      $('[data-act="listen-toggle"]').textContent);
+
+  // 예문 아래 한글 해석: 저장된 해석이 없으면 그 자리에서 번역해 저장하고 보여 준다
+  const realTranslate = window.Api.translate;
+  const asked = [];
+  window.Api.translate = t => { asked.push(t); return Promise.resolve('해석: ' + t); };
+  await sleep(50);   // 가짜 번역기로 바꾸기 전에 시작된 (오프라인) 번역 요청이 끝나길 기다린다
+  click($('[data-act="listen-next"]'));
+  let exCard = null;
+  for (let i = 0; i < 80 && !exCard; i++) {
+    if ($('#rvStage .listen-ex')) exCard = true;
+    else click($('[data-act="listen-next"]'));
+  }
+  ok('예문이 있는 듣기 카드 찾음', !!exCard);
+  if (exCard) {
+    const exEn = $('#rvStage .listen-ex').firstChild.textContent;
+    await sleep(20);
+    const koEl = $('#rvStage .listen-ex .listen-ex-ko');
+    ok('예문 아래 한글 해석 표시', !!koEl && koEl.textContent === '해석: ' + exEn,
+       $('#rvStage .listen-ex').outerHTML.slice(0, 200));
+    const word = window.Store.favorites().find(w => w.word === $('#rvStage .listen-word').textContent);
+    ok('해석을 단어에 저장 (다음엔 바로 표시)', !!word && word.exKo && word.exKo[exEn] === '해석: ' + exEn);
+    const n = asked.length;
+    click($('[data-act="listen-next"]')); click($('[data-act="listen-prev"]'));
+    await sleep(20);
+    ok('저장된 해석은 다시 번역하지 않음', asked.filter(t => t === exEn).length === 1 && !!$('#rvStage .listen-ex-ko'), asked.slice(n));
+  }
+  window.Api.translate = realTranslate;
   click($('#btnEndReview'));
   ok('세션 종료', $('#reviewSession').hidden);
   ok('타이머 다시 표시', $('.timer-wrap').hidden === false);

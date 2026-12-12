@@ -1143,19 +1143,27 @@
     playListen();
   }
 
+  /** 연속 듣기에서 보여 주고 읽어 줄 예문 (첫 번째 예문) */
+  function listenExampleOf(w) {
+    return allExamples(w)[0] || '';
+  }
+
   function renderListen() {
     var w = rv.listenList[rv.listenIdx];
     if (!w) return;
-    var ex = '';
-    (w.meanings || []).some(function (m) {
-      return m.defs.some(function (d) { if (d.example) { ex = d.example; return true; } return false; });
-    });
+    var ex = listenExampleOf(w);
+    var exKo = (w.exKo && w.exKo[ex]) || '';
     var h = '<div class="card listen-card">';
     h += '<div class="listen-word">' + esc(w.word) + '</div>';
     h += '<div class="card-phonetic">' + esc(Api.prettyIPA(w.phonetic || '')) + '</div>';
     h += '<div class="listen-ko">' + esc(Review.meaningLabel(w) || '') + '</div>';
-    if (ex) h += '<div class="listen-ex">' + esc(ex) + '</div>';
+    if (ex) {
+      h += '<div class="listen-ex">' + esc(ex);
+      if (exKo) h += '<span class="listen-ex-ko">' + esc(exKo) + '</span>';
+      h += '</div>';
+    }
     h += '</div>';
+    if (ex && !exKo) fetchListenExKo(w, ex);
     h += '<div class="listen-controls">';
     h += '<button class="btn btn-ghost" data-act="listen-prev">◀</button>';
     h += '<button class="btn btn-primary" data-act="listen-toggle">' + (rv.listenOn ? '⏸ 일시정지' : '▶ 재생') + '</button>';
@@ -1166,6 +1174,21 @@
     $('#rvStage').innerHTML = h;
   }
 
+  /** 예문 해석이 아직 저장돼 있지 않으면 그 자리에서 번역해 저장하고, 같은 카드면 다시 그린다 */
+  function fetchListenExKo(w, ex) {
+    if (!navigator.onLine || !Store.settings().exampleTranslate) return;
+    if (exKoTrying[ex]) return;   // 같은 예문을 거듭 요청하지 않는다
+    exKoTrying[ex] = true;
+    Api.translate(ex).then(function (ko) {
+      if (!ko) return;
+      w.exKo = w.exKo || {};
+      w.exKo[ex] = ko;
+      Store.save();
+      if (rv.mode === 'listen' && rv.listenList[rv.listenIdx] === w && !$('#reviewSession').hidden) renderListen();
+    }).catch(function () {}).then(function () { exKoTrying[ex] = false; });
+  }
+  var exKoTrying = {};
+
   function playListen() {
     if (!rv.listenOn) return;
     var token = ++rv.listenToken;
@@ -1174,12 +1197,7 @@
     var s = Store.settings();
     var gap = s.listenGap || 1500;
 
-    var ex = '';
-    if (s.listenExample) {
-      (w.meanings || []).some(function (m) {
-        return m.defs.some(function (d) { if (d.example) { ex = d.example; return true; } return false; });
-      });
-    }
+    var ex = s.listenExample ? listenExampleOf(w) : '';
 
     // 단어 → (예문) → 다음 카드
     Api.speakP(w.word, w.audio || '').then(function () {
