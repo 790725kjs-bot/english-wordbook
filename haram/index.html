@@ -14,14 +14,23 @@
   // 공용 css/js 는 한 단계 위 폴더에 있다
   window.APP_BASE = '../';
 </script>
+<script>
+  // 나이트 모드: CSS 보다 먼저 적용해 화면이 번쩍이지 않게 한다 (기기마다 따로 저장)
+  try {
+    var t = localStorage.getItem(window.APP_PROFILE ? 'engvoc.' + window.APP_PROFILE + '.theme' : 'engvoc.theme');
+    if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+  } catch (e) {}
+</script>
+<link rel="stylesheet" href="../css/styles.css?v=23">
 <style>
-  /* 하람이 단어장은 분홍 계열로 구분한다 */
+  /* 하람이 단어장은 분홍 계열로 구분한다.
+     공용 styles.css 를 덮어써야 하므로 반드시 그 <link> 뒤에 둔다 */
   :root { --primary: #db2777; --primary-soft: #fce7f3; }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) { --primary: #f472b6; --primary-soft: #4a1d35; }
   }
+  :root[data-theme="dark"] { --primary: #f472b6; --primary-soft: #4a1d35; }
 </style>
-<link rel="stylesheet" href="../css/styles.css?v=22">
 </head>
 <body>
 
@@ -32,6 +41,7 @@
   </div>
   <div class="top-actions">
     <span id="netBadge" class="badge" title="네트워크 상태">온라인</span>
+    <button id="btnTheme" class="icon-btn" aria-label="나이트 모드 켜기/끄기">🌙</button>
     <button id="btnSettingsTop" class="icon-btn" aria-label="설정">⚙</button>
   </div>
 </header>
@@ -171,6 +181,19 @@
   <!-- ===================== 설정 ===================== -->
   <section id="view-settings" class="view">
     <h2 class="view-title">설정</h2>
+
+    <div class="setting-group">
+      <h3 class="section-title">화면</h3>
+      <div class="setting-row">
+        <span>나이트 모드</span>
+        <span class="setting-ctl seg" id="themeSeg">
+          <button class="chip" data-theme-opt="auto">자동</button>
+          <button class="chip" data-theme-opt="light">밝게</button>
+          <button class="chip" data-theme-opt="dark">어둡게</button>
+        </span>
+      </div>
+      <p class="hint"><b>자동</b>은 기기의 다크 모드 설정을 따릅니다. 위쪽 🌙 버튼으로도 바로 바꿀 수 있습니다.</p>
+    </div>
 
     <div class="setting-group">
       <h3 class="section-title">암기 규칙</h3>
@@ -342,10 +365,10 @@
   <button class="tab" data-view="settings"><span class="tab-icon">⚙</span><span>설정</span></button>
 </nav>
 
-<script src="../js/store.js?v=22"></script>
-<script src="../js/api.js?v=22"></script>
-<script src="../js/review.js?v=22"></script>
-<script src="../js/sync.js?v=22"></script>
-<script src="../js/app.js?v=22"></script>
+<script src="../js/store.js?v=23"></script>
+<script src="../js/api.js?v=23"></script>
+<script src="../js/review.js?v=23"></script>
+<script src="../js/sync.js?v=23"></script>
+<script src="../js/app.js?v=23"></script>
 </body>
 </html>

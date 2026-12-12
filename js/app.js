@@ -1557,6 +1557,60 @@
     return true;
   }
 
+  /* ================= 나이트 모드 ================= */
+  // 'auto' | 'light' | 'dark'. 기기마다 다르게 쓰는 게 자연스러우므로
+  // 단어 데이터(동기화 대상)가 아니라 이 기기의 저장소에 따로 둔다.
+  // (index.html 의 <head> 스크립트도 같은 키를 읽어 화면이 뜨기 전에 적용한다)
+  var THEME_KEY = global.APP_PROFILE ? 'engvoc.' + global.APP_PROFILE + '.theme' : 'engvoc.theme';
+  var lightThemeColor = null;   // 원래 <meta name="theme-color"> 값 (단어장마다 다름)
+
+  function getTheme() {
+    var t = null;
+    try { t = localStorage.getItem(THEME_KEY); } catch (e) {}
+    return (t === 'dark' || t === 'light') ? t : 'auto';
+  }
+
+  function systemDark() {
+    return !!(global.matchMedia && global.matchMedia('(prefers-color-scheme: dark)').matches);
+  }
+
+  function isDark() {
+    var t = getTheme();
+    return t === 'dark' || (t === 'auto' && systemDark());
+  }
+
+  function setTheme(t) {
+    try {
+      if (t === 'auto') localStorage.removeItem(THEME_KEY);
+      else localStorage.setItem(THEME_KEY, t);
+    } catch (e) {}
+    applyTheme();
+  }
+
+  function applyTheme() {
+    var t = getTheme();
+    var root = document.documentElement;
+    if (t === 'auto') root.removeAttribute('data-theme');
+    else root.setAttribute('data-theme', t);
+
+    var dark = isDark();
+    var btn = $('#btnTheme');
+    if (btn) {
+      btn.textContent = dark ? '☀' : '🌙';
+      btn.setAttribute('aria-label', dark ? '나이트 모드 끄기' : '나이트 모드 켜기');
+      btn.title = btn.getAttribute('aria-label');
+    }
+    $$('#themeSeg [data-theme-opt]').forEach(function (b) {
+      b.classList.toggle('active', b.dataset.themeOpt === t);
+    });
+    // 휴대폰 상단 상태표시줄 색도 맞춘다
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      if (lightThemeColor == null) lightThemeColor = meta.getAttribute('content');
+      meta.setAttribute('content', dark ? '#1e202b' : lightThemeColor);
+    }
+  }
+
   function init() {
     if (freshStart()) return;
 
@@ -1574,6 +1628,22 @@
       t.addEventListener('click', function () { setView(t.dataset.view); });
     });
     $('#btnSettingsTop').addEventListener('click', function () { setView('settings'); });
+
+    /* 나이트 모드 */
+    applyTheme();
+    $('#btnTheme').addEventListener('click', function () {
+      setTheme(isDark() ? 'light' : 'dark');
+      toast(isDark() ? '나이트 모드를 켰습니다' : '나이트 모드를 껐습니다');
+    });
+    $$('#themeSeg [data-theme-opt]').forEach(function (b) {
+      b.addEventListener('click', function () { setTheme(b.dataset.themeOpt); });
+    });
+    // '자동'일 때 기기 설정이 바뀌면(예: 해 질 녘 자동 전환) 버튼 모양도 따라 바꾼다
+    if (global.matchMedia) {
+      var mq = global.matchMedia('(prefers-color-scheme: dark)');
+      if (mq.addEventListener) mq.addEventListener('change', applyTheme);
+      else if (mq.addListener) mq.addListener(applyTheme);
+    }
 
     /* 찾기 */
     $('#btnLookup').addEventListener('click', function () { doLookup(); });

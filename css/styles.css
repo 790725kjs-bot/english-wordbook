@@ -1,6 +1,6 @@
 /* =========================================================
    내 영어 단어장 — styles
-   분할화면(반쪽 폭) 태블릿 우선. 다크모드 자동 대응.
+   분할화면(반쪽 폭) 태블릿 우선. 다크모드: 자동 / 밝게 / 어둡게.
    ========================================================= */
 
 :root {
@@ -23,8 +23,29 @@
   --shadow: 0 1px 3px rgba(20, 24, 60, .08), 0 6px 20px rgba(20, 24, 60, .06);
 }
 
+/* 다크(나이트) 모드.
+   - 설정에서 '어둡게'를 고르면 <html data-theme="dark">
+   - '자동'이면 기기 설정을 따르되, '밝게'(data-theme="light")를 고르면 끈다 */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #14161f;
+  --surface: #1e202b;
+  --surface-2: #272a38;
+  --border: #343849;
+  --text: #f0f1f6;
+  --text-2: #b3b7c8;
+  --text-3: #858a9e;
+  --primary: #7c74f2;
+  --primary-ink: #ffffff;
+  --primary-soft: #2c2a4d;
+  --success: #35c46a;
+  --warn: #eab308;
+  --danger: #f26565;
+  --shadow: 0 1px 3px rgba(0, 0, 0, .4), 0 6px 20px rgba(0, 0, 0, .3);
+}
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
     --bg: #14161f;
     --surface: #1e202b;
     --surface-2: #272a38;
@@ -530,6 +551,9 @@ body {
 .folder-chips::-webkit-scrollbar { display: none; }
 .folder-chips .chip { white-space: nowrap; flex: 0 0 auto; }
 .chip.active { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 700; }
+/* 화면 테마 고르기 (자동 / 밝게 / 어둡게) */
+.seg { display: flex; gap: 6px; }
+.seg .chip { min-height: 36px; }
 .chip .chip-n { opacity: .65; font-size: 12px; margin-left: 4px; }
 .chip-add { border-style: dashed; color: var(--text-3); }
 

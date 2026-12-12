@@ -233,6 +233,26 @@ async function main() {
   $('#setListenGap').value = '2500';
   fire($('#setListenGap'), 'input');
   ok('듣기 간격 변경', window.Store.settings().listenGap === 2500);
+
+  // 나이트 모드
+  const root = doc.documentElement;
+  ok('나이트 모드 기본값은 자동', !root.hasAttribute('data-theme') &&
+     $('#themeSeg [data-theme-opt="auto"]').classList.contains('active'));
+  click($('#btnTheme'));
+  ok('상단 🌙 버튼으로 켜기', root.getAttribute('data-theme') === 'dark' &&
+     window.localStorage.getItem('engvoc.theme') === 'dark' && $('#btnTheme').textContent === '☀' &&
+     $('meta[name="theme-color"]').getAttribute('content') === '#1e202b');
+  click($('#btnTheme'));
+  ok('다시 누르면 끄기', root.getAttribute('data-theme') === 'light' && $('#btnTheme').textContent === '🌙' &&
+     $('meta[name="theme-color"]').getAttribute('content') === '#4f46e5');
+  click($('#themeSeg [data-theme-opt="auto"]'));
+  ok('설정에서 자동으로 되돌리기', !root.hasAttribute('data-theme') &&
+     window.localStorage.getItem('engvoc.theme') === null);
+  ok('CSS: 어둡게 선택 시 다크 색 적용', /:root\[data-theme="dark"\]\s*\{[^}]*--bg:\s*#14161f/.test(cssText));
+  ok('CSS: 밝게 선택 시 기기 다크 설정 무시', /:root:not\(\[data-theme="light"\]\)/.test(cssText));
+  ok('<head> 에서 미리 적용 (번쩍임 방지)', html.indexOf("'engvoc.theme'") > -1 &&
+     html.indexOf("'engvoc.theme'") < html.indexOf('styles.css'));
+
   click($('#btnResetStats'));
   ok('기록 초기화', window.Store.get('resilient').stats.seen === 0);
   const before = window.Store.favorites().length;
