@@ -938,6 +938,7 @@
     if (rv.mode === 'flash') renderFlash(w);
     else if (rv.mode === 'mcq') renderMcq(w);
     else if (rv.mode === 'spell') renderSpell(w);
+    if (rv.mode !== 'spell') ensureCardPhonetic(w);   // 스펠링은 발음기호가 힌트가 되므로 제외
 
     Review.markShown();
     startTimer(Review.conf().fastMs);
@@ -990,6 +991,23 @@
       '<button class="btn btn-danger" data-act="grade" data-g="again">몰랐어요</button>' +
       '<button class="btn btn-warn" data-act="grade" data-g="hard">헷갈려요</button>' +
       '<button class="btn btn-success" data-act="grade" data-g="good">알았어요</button></div>';
+  }
+
+  /**
+   * 암기 카드에 발음기호가 비어 있으면(단어팩·여러 단어 추가 등으로 담은 단어)
+   * 그 자리에서 받아 와 저장하고, 아직 같은 카드를 보고 있으면 바로 채운다.
+   */
+  var phoneticTried = {};   // 이번 실행 중 이미 시도한 단어 (사전에 없는 단어를 거듭 묻지 않게)
+  function ensureCardPhonetic(w) {
+    if (!w || w.phonetic || !navigator.onLine || phoneticTried[w.word]) return;
+    phoneticTried[w.word] = true;
+    Api.fetchPhonetic(w.word).then(function (ipa) {
+      if (!ipa) return;
+      if (!w.phonetic) { w.phonetic = ipa; Store.save(); }
+      var showing = rv.mode === 'listen' ? rv.listenList[rv.listenIdx] : rv.word;
+      var el = $('#rvStage .card-phonetic');
+      if (el && showing === w && !$('#reviewSession').hidden) el.textContent = Api.prettyIPA(w.phonetic);
+    }).catch(function () { phoneticTried[w.word] = false; });
   }
 
   /* -------- 모드: 플래시카드 -------- */
@@ -1164,6 +1182,7 @@
     }
     h += '</div>';
     if (ex && !exKo) fetchListenExKo(w, ex);
+    ensureCardPhonetic(w);
     h += '<div class="listen-controls">';
     h += '<button class="btn btn-ghost" data-act="listen-prev">◀</button>';
     h += '<button class="btn btn-primary" data-act="listen-toggle">' + (rv.listenOn ? '⏸ 일시정지' : '▶ 재생') + '</button>';

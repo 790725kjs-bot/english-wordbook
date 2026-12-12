@@ -143,7 +143,17 @@ async function main() {
   console.log('\n[6] 암기 - 객관식');
   click($('#btnEndReview'));
   ok('종료 후 인트로 복귀', $('#reviewSession').hidden && !$('#reviewIntro').hidden);
+  // 발음기호가 비어 있는 단어(단어팩 등)는 카드가 뜰 때 받아 와 채운다
+  const realFetchPhonetic = window.Api.fetchPhonetic;
+  window.Api.fetchPhonetic = w => Promise.resolve('/tɛst/');
+  window.Store.favorites().forEach(w => { w.phonetic = ''; });
   click($$('.mode-btn').find(b => b.dataset.mode === 'mcq'));
+  await sleep(20);
+  ok('객관식: 단어 아래 발음기호 표시 (없던 것은 받아 와 채움)',
+     $('#rvStage .card-phonetic').textContent.trim() !== '' &&
+     window.Store.favorites().find(w => w.word === $('#rvStage .card-word').textContent).phonetic === '/tɛst/',
+     $('#rvStage .card-phonetic').textContent);
+  window.Api.fetchPhonetic = realFetchPhonetic;
   ok('보기 4개 생성', $$('#rvStage .mcq-option').length === 4, $$('#rvStage .mcq-option').length);
   const optTexts = $$('#rvStage .mcq-option').map(b => b.dataset.val);
   ok('보기 중복 없음', new Set(optTexts).size === 4, optTexts);
