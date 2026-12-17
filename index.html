@@ -299,18 +299,20 @@
       <h3 class="section-title">기기 간 동기화</h3>
       <p class="hint" id="syncIntro">
         태블릿·휴대폰·PC 가 같은 단어장을 쓰도록 연결합니다.
-        회원님 GitHub 계정의 <b>비공개 저장 공간</b>에 단어장을 두고 기기들이 주고받습니다.
+        회원님 GitHub 계정의 <b>비공개 데이터 저장소</b>(english-wordbook-data)에 단어장을 두고 기기들이 주고받습니다.
       </p>
 
       <div id="syncOff">
         <ol class="howto">
-          <li><a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=English%20Wordbook%20Sync"
+          <li><a href="https://github.com/settings/personal-access-tokens/new"
                  target="_blank" rel="noopener">이 링크로 토큰 만들기</a>
-              — 필요한 권한(<b>gist</b>)이 이미 체크되어 열립니다</li>
-          <li><b>Expiration</b> 을 <b>No expiration</b> 으로 바꿉니다
-              (안 바꾸면 30일 뒤 동기화가 멈춥니다)</li>
-          <li>맨 아래 초록색 <b>Generate token</b> 누르기</li>
-          <li>화면에 뜬 <b>ghp_…</b> 를 복사해 아래에 붙여넣기
+              — <b>Repository access</b> 에서 <b>Only select repositories</b> 를 고르고
+              <b>english-wordbook-data</b> 저장소만 선택합니다</li>
+          <li><b>Permissions → Repository permissions → Contents</b> 를
+              <b>Read and write</b> 로 바꿉니다</li>
+          <li><b>Expiration</b> 은 길게 잡습니다
+              (만료되면 동기화가 멈춥니다)</li>
+          <li>맨 아래 <b>Generate token</b> 누르고, 화면에 뜬 토큰을 복사해 아래에 붙여넣기
               <br>— 이 값은 <b>그 화면에서만</b> 보입니다. 페이지를 떠나면 다시 못 봅니다</li>
         </ol>
         <input id="syncToken" type="password" class="filter-input" placeholder="토큰 붙여넣기"
