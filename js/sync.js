@@ -19,9 +19,10 @@
   function confKey() { return 'engvoc.sync.' + profile(); }
   function fileName() { return 'wordbook-' + profile() + '.json'; }
   function filePath() { return 'data/' + fileName(); }
-  function contentsUrl() {
-    return '/repos/' + OWNER + '/' + REPO + '/contents/' + filePath();
+  function contentsUrl(path) {
+    return '/repos/' + OWNER + '/' + REPO + '/contents/' + (path || filePath());
   }
+  function slimPath() { return 'data/wordbook-' + profile() + '-slim.json'; }
 
   /* ------------------------- 설정 보관 ------------------------- */
 
@@ -131,8 +132,8 @@
   }
 
   /** 저장소 파일을 읽는다. 없으면 { payload: null, sha: null } */
-  function readFile() {
-    return call(contentsUrl()).then(function (f) {
+  function readFile(path) {
+    return call(contentsUrl(path)).then(function (f) {
       var payload = null;
       try { payload = JSON.parse(b64decodeUtf8(f.content)); } catch (e) { payload = null; }
       return { payload: payload, sha: f.sha };
@@ -142,13 +143,37 @@
     });
   }
 
-  function writeFile(payload, sha) {
+  function writeFile(payload, sha, path) {
     var body = {
       message: 'wordbook sync (' + profile() + ')',
       content: b64encodeUtf8(JSON.stringify(payload, null, 1))
     };
     if (sha) body.sha = sha;
-    return call(contentsUrl(), { method: 'PUT', body: body });
+    return call(contentsUrl(path), { method: 'PUT', body: body });
+  }
+
+  /** Muse 대화연습용 축약본 — 단어·뜻·예문만 추려 파일 크기를 줄인다 */
+  function slimPayload(payload) {
+    var words = (payload.order || []).map(function (id) {
+      var w = (payload.words || {})[id];
+      if (!w || !w.word) return null;
+      var ex = '';
+      (w.meanings || []).some(function (m) {
+        return (m.defs || []).some(function (d) {
+          if (d.example) { ex = d.example; return true; }
+          return false;
+        });
+      });
+      return { word: w.word, meaning: w.myMeaning || '', folder: w.folder || '',
+               addedAt: w.addedAt || 0, example: ex };
+    }).filter(Boolean);
+    return { savedAt: payload.savedAt || Date.now(), count: words.length, words: words };
+  }
+
+  function writeSlim(payload) {
+    return readFile(slimPath()).then(function (remote) {
+      return writeFile(slimPayload(payload), remote.sha, slimPath());
+    }).catch(function () { /* 축약본 실패는 동기화 실패로 치지 않는다 */ });
   }
 
   /* ------------------------- 동기화 ------------------------- */
@@ -158,7 +183,10 @@
   function syncOnce() {
     return readFile().then(function (remote) {
       var res = Store.mergeRemote(remote.payload);
-      return writeFile(Store.syncPayload(), remote.sha).then(function () { return res; });
+      var payload = Store.syncPayload();
+      return writeFile(payload, remote.sha)
+        .then(function () { return writeSlim(payload); })
+        .then(function () { return res; });
     });
   }
 
